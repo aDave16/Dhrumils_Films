@@ -6,41 +6,202 @@
     <title>{% block title %}Dashboard{% endblock %}</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gold: '#D4AF37',
+                    }
+                }
+            }
+        }
+    </script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@300;400;500&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
-        body{
-            background:#0f0f0f;
-            color:white;
-            font-family:Arial,sans-serif;
+        body {
+            background: #080808;
+            color: white;
+            font-family: 'Inter', sans-serif;
         }
 
-        .sidebar{
-            width:260px;
-            background:#171717;
-            min-height:100vh;
-            position:fixed;
-            left:0;
-            top:0;
-            padding:20px;
+        .dash-card {
+            background: rgba(20, 20, 20, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
         }
 
-        .content{
-            margin-left:280px;
-            padding:30px;
+        .sidebar {
+            width: 280px;
+            height: 100vh;
+            position: fixed;
+            inset: 0 auto 0 0;
+            display: flex;
+            flex-direction: column;
+            background: #0a0a0a;
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
         }
 
-        a{
-            display:block;
-            padding:12px;
-            border-radius:10px;
-            margin-bottom:10px;
-            color:white;
-            text-decoration:none;
-            transition:.3s;
+        .sidebar-brand {
+            padding: 32px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         }
 
-        a:hover{
-            background:#262626;
+        .sidebar-brand a {
+            color: white;
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            font-weight: 300;
+            letter-spacing: 0.2em;
+            text-decoration: none;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .sidebar-brand span {
+            color: #D4AF37;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 16px;
+        }
+
+        .sidebar a,
+        .sidebar-nav button {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            width: 100%;
+            padding: 14px 16px;
+            margin-bottom: 8px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.6);
+            font: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: left;
+            text-decoration: none;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .sidebar a:hover,
+        .sidebar-nav button:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+        }
+
+        .sidebar a.active {
+            border-color: rgba(212, 175, 55, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: #D4AF37;
+        }
+
+        .sidebar .nav-icon {
+            width: 20px;
+            height: 20px;
+            flex: none;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .sidebar a:hover .nav-icon,
+        .sidebar a.active .nav-icon {
+            color: #D4AF37;
+        }
+
+        .sidebar-section {
+            padding: 20px 16px 10px;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+        }
+
+        .sidebar-footer {
+            padding: 18px 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .sidebar-footer form {
+            margin: 0;
+        }
+
+        .sidebar-footer button {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            border: 0;
+            border-radius: 12px;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.5);
+            font: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .sidebar-footer button:hover {
+            background: rgba(248, 113, 113, 0.1);
+            color: #f87171;
+        }
+
+        .input-field {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #fff;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .input-field::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #D4AF37;
+            box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.12);
+        }
+
+        .input-field option {
+            background: #171717;
+            color: #fff;
+        }
+
+        .content {
+            min-height: 100vh;
+            margin-left: 280px;
+            padding: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                min-height: 0;
+            }
+
+            .sidebar-nav {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+                overflow: visible;
+            }
+
+            .content {
+                margin-left: 0;
+                padding: 20px;
+            }
         }
     </style>
 
@@ -50,16 +211,65 @@
 <body>
 
     <div class="sidebar">
-        <h2 class="text-2xl font-bold mb-6">
-            Dashboard
-        </h2>
+        <div class="sidebar-brand">
+            <a href="{% url 'home' %}">Dhrumil <span>Admin</span></a>
+        </div>
 
-        <a href="/dashboard/">Home</a>
-        <a href="/dashboard/bookings/">Bookings</a>
-        <a href="/dashboard/inquiries/">Inquiries</a>
-        <a href="/dashboard/services/">Services</a>
-        <a href="/dashboard/gallery/">Gallery</a>
-        <a href="/dashboard/calendar/">Calendar</a>
+        <nav class="sidebar-nav" aria-label="Admin navigation">
+            <a href="{% url 'admin_dashboard' %}"
+                class="{% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+                <i data-lucide="layout-dashboard" class="nav-icon"></i>
+                Dashboard Profile
+            </a>
+            <a href="{% url 'dashboard_gallery_categories' %}"
+                class="{% if request.resolver_match.url_name == 'dashboard_gallery_categories' or request.resolver_match.url_name == 'create_gallery_category' or request.resolver_match.url_name == 'edit_gallery_category' or request.resolver_match.url_name == 'delete_gallery_category' %}active{% endif %}">
+                <i data-lucide="folder-plus" class="nav-icon"></i>
+                Create Category
+            </a>
+            <a href="{% url 'dashboard_gallery_projects' %}"
+                class="{% if request.resolver_match.url_name == 'dashboard_gallery_projects' %}active{% endif %}">
+                <i data-lucide="upload-cloud" class="nav-icon"></i>
+                Create Story
+            </a>
+            <a href="{% url 'admin_gallery' %}"
+                class="{% if request.resolver_match.url_name == 'admin_gallery' %}active{% endif %}">
+                <i data-lucide="film" class="nav-icon"></i>
+                Manage Video Reels
+            </a>
+
+            <div class="sidebar-section">Studio Ops</div>
+
+            <a href="{% url 'admin_bookings' %}"
+                class="{% if request.resolver_match.url_name == 'admin_bookings' %}active{% endif %}">
+                <i data-lucide="calendar-check" class="nav-icon"></i>
+                Manage Bookings
+            </a>
+            <a href="{% url 'dashboard_inquiries' %}"
+                class="{% if request.resolver_match.url_name == 'dashboard_inquiries' %}active{% endif %}">
+                <i data-lucide="message-circle-question" class="nav-icon"></i>
+                Customer Inquiries
+            </a>
+            <a href="{% url 'dashboard_availability' %}"
+                class="{% if request.resolver_match.url_name == 'dashboard_availability' %}active{% endif %}">
+                <i data-lucide="calendar-days" class="nav-icon"></i>
+                Availability Control
+            </a>
+            <a href="{% url 'admin_services' %}"
+                class="{% if request.resolver_match.url_name == 'admin_services' %}active{% endif %}">
+                <i data-lucide="indian-rupee" class="nav-icon"></i>
+                Revenue &amp; Pricing
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <form action="{% url 'logout' %}" method="post">
+                {% csrf_token %}
+                <button type="submit">
+                    <i data-lucide="log-out" class="nav-icon"></i>
+                    Secure Logout
+                </button>
+            </form>
+        </div>
     </div>
 
     <div class="content">
@@ -67,5 +277,8 @@
         {% endblock %}
     </div>
 
+    <script>
+        if (window.lucide) lucide.createIcons();
+    </script>
 </body>
 </html>

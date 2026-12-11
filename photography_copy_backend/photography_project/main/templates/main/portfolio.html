@@ -42,6 +42,15 @@
             line-clamp: 2;
             overflow: hidden;
         }
+
+        .story-gallery-dialog:not([open]) {
+            display: none;
+        }
+
+        .story-gallery-dialog::backdrop {
+            background: rgba(0, 0, 0, 0.88);
+            backdrop-filter: blur(8px);
+        }
     </style>
     <script>
         tailwind.config = {
@@ -157,67 +166,48 @@
                 </div>
             </section>
 
-            <!--<section class="reveal">
-                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5 max-w-[1600px] mx-auto" data-portfolio-grid data-portfolio-state="{{ selected_category|default:'' }}">
-                    {% for image in images %}
-                        <article class="group relative overflow-hidden rounded-xl bg-[#111] shadow-lg aspect-square">                       
-                        {% if image.image %}
-                        <img src="{{ image.image.url }}" alt="{{ image.title }}" loading="eager" decoding="async" class="w-full h-full object-cover transition duration-300 group-hover:scale-105">
-                        {% endif %}
-                        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent opacity-80 group-hover:opacity-100 transition-opacity duration-500"></div>
-                        <div class="absolute inset-0 flex items-end p-4 md:p-5 z-10">
-                            <div class="w-full translate-y-3 group-hover:translate-y-0 transition-transform duration-500 ease-out">
-                                <p class="text-[10px] md:text-[11px] tracking-[0.3em] text-gold uppercase mb-2 opacity-90">{% if image.category %}{{ image.category.name }}{% endif %}</p>
-                                <h2 class="portfolio-title-clamp text-sm md:text-lg font-light playfair tracking-wide leading-tight">{{ image.title }}</h2>
-                            </div>
-                        </div>
-                        <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-500"></div>
-                        <div class="absolute inset-0 flex items-start justify-end p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-20 pointer-events-none">
-                            <span class="rounded-full border border-white/15 bg-black/30 px-3 py-1 text-[10px] uppercase tracking-[0.24em] text-white/80 backdrop-blur-sm">View</span>
-                        </div>
-                    </article>
-                    {% empty %}
-                    <div class="text-center py-20 col-span-full">
-                        <h3 class="text-2xl text-white/70">No images found in this category</h3>
-                    </div>
-                    {% endfor %}
-                </div>
-            </section>-->
             <section class="reveal">
-
-                <div class="columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-4 max-w-[1700px] mx-auto">
-
-                    {% for image in images %}
-
-                    <article
-                        class="group relative overflow-hidden rounded-xl bg-[#111] shadow-lg mb-4 break-inside-avoid">
-
-                        {% if image.image %}
-                        <img src="{{ image.image.url }}" alt="{{ image.title }}" loading="eager" decoding="async"
-                            style="object-fit: cover;"
-                            class="w-full h-auto object-contain transition duration-300 group-hover:scale-[1.02]">
-                        {% endif %}
-
-                        <!-- Overlay -->
-                        <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300">
-                        </div>
-
-
-
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 max-w-[1700px] mx-auto"
+                    data-portfolio-grid data-portfolio-state="{{ selected_category|default:'' }}">
+                    {% for project in projects %}
+                    <article class="portfolio-card group relative overflow-hidden rounded-xl bg-[#111] shadow-lg"
+                        data-gallery-item data-category="{{ project.category.slug }}">
+                        <button type="button" class="block w-full overflow-hidden cursor-pointer"
+                            aria-label="View {{ project.title }} story"
+                            aria-haspopup="dialog" aria-controls="story-gallery-{{ project.id }}"
+                            onclick="document.getElementById('story-gallery-{{ project.id }}').showModal()">
+                            {% if project.cover_image %}
+                            <img src="{{ project.cover_image.url }}" alt="{{ project.title }}" loading="lazy"
+                                decoding="async"
+                                class="w-full aspect-[4/5] object-cover transition duration-500 group-hover:scale-[1.04]">
+                            {% endif %}
+                        </button>
                     </article>
-
+                    <dialog id="story-gallery-{{ project.id }}"
+                        class="story-gallery-dialog w-[min(92vw,1000px)] max-h-[90vh] overflow-y-auto rounded-xl border border-white/10 bg-[#080808] p-0 text-white">
+                        <div class="sticky top-0 z-10 flex items-center justify-end border-b border-white/10 bg-[#080808]/95 px-5 py-4 backdrop-blur">
+                            <button type="button"
+                                aria-label="Close story gallery"
+                                class="rounded-full border border-white/20 px-4 py-2 text-xs uppercase tracking-widest hover:border-gold hover:text-gold"
+                                data-story-gallery-close>Close</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 p-4 md:grid-cols-3 xl:grid-cols-4">
+                            {% for image in project.images.all %}
+                            {% if image.image %}
+                            <img src="{{ image.image.url }}" alt="{{ image.title }}" loading="lazy"
+                                class="w-full h-40 md:h-48 rounded-lg bg-[#111] object-contain">
+                            {% endif %}
+                            {% empty %}
+                            <p class="col-span-full py-12 text-center text-white/50">No story images available yet.</p>
+                            {% endfor %}
+                        </div>
+                    </dialog>
                     {% empty %}
-
                     <div class="text-center py-20 col-span-full">
-                        <h3 class="text-xl text-white/70">
-                            No images found in this category
-                        </h3>
+                        <h3 class="text-xl text-white/70">No stories found in this category</h3>
                     </div>
-
                     {% endfor %}
-
                 </div>
-
             </section>
         </div>
     </main>
@@ -260,6 +250,19 @@
             });
         }, observerOptions);
         document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        document.addEventListener('click', (event) => {
+            const closeButton = event.target.closest('[data-story-gallery-close]');
+            if (closeButton) {
+                const dialog = closeButton.closest('dialog');
+                if (dialog) dialog.close();
+                return;
+            }
+
+            if (event.target.matches('dialog.story-gallery-dialog')) {
+                event.target.close();
+            }
+        });
 
         const filterBar = document.querySelector('[data-portfolio-filters]');
         const galleryGrid = document.querySelector('[data-portfolio-grid]');

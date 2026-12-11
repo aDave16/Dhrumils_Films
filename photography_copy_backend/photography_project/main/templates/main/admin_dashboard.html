@@ -154,7 +154,7 @@
                     :class="currentTab === 'upload_images' ? 'bg-white/5 text-gold border border-gold/20' : 'text-white/60 hover:bg-white/5 hover:text-white'">
                     <i data-lucide="upload-cloud" class="w-5 h-5"
                         :class="currentTab === 'upload_images' ? 'text-gold' : 'text-white/40 group-hover:text-gold'"></i>
-                    Upload Images
+                    Create Story
                 </button>
 
                 <button @click="currentTab = 'manage_videos'; mobileMenu = false"
@@ -261,7 +261,7 @@
                     </button>
                     <!-- Dynamic Page Title -->
                     <h2 class="text-lg md:text-xl font-medium tracking-wide"
-                        x-text="{ 'dashboard': 'Overview', 'add_gallery': 'Create New Gallery', 'upload_images': 'Bulk Upload Images', 'manage_videos': 'Manage Cinematic Reels', 'manage_bookings': 'Client Sessions', 'inquiries': 'Customer Inquiries', 'calendars': 'Studio Calendar', 'pricing': 'Global Pricing Settings', 'ai_settings': 'Concierge Intelligence', 'wa_settings': 'WhatsApp Cloud Control', 'invoices': 'Financial Intelligence Cloud' }[currentTab]">
+                        x-text="{ 'dashboard': 'Overview', 'add_gallery': 'Create New Gallery', 'upload_images': 'Create Story', 'manage_videos': 'Manage Cinematic Reels', 'manage_bookings': 'Client Sessions', 'inquiries': 'Customer Inquiries', 'calendars': 'Studio Calendar', 'pricing': 'Global Pricing Settings', 'ai_settings': 'Concierge Intelligence', 'wa_settings': 'WhatsApp Cloud Control', 'invoices': 'Financial Intelligence Cloud' }[currentTab]">
                     </h2>
                 </div>
 
@@ -511,15 +511,6 @@
                                         class="input-field w-full px-5 py-4 rounded-xl text-sm resize-none"></textarea>
                                 </div>
 
-                                <!-- Cover Image -->
-                                <div>
-                                    <label
-                                        class="block text-xs uppercase tracking-[0.2em] text-white/50 font-medium mb-3">Cover
-                                        Image</label>
-                                    <input type="file" name="cover_image"
-                                        class="input-field w-full px-5 py-4 rounded-xl text-sm">
-                                </div>
-
                                 <div class="pt-6 border-t border-white/5 flex justify-end gap-4">
                                     <button type="submit"
                                         class="px-8 py-3 rounded-full bg-gold hover:bg-yellow-400 text-black shadow-[0_4px_15px_rgba(212,175,55,0.4)] text-sm uppercase tracking-widest font-bold transition-all transform hover:-translate-y-0.5">
@@ -535,6 +526,168 @@
                         x-transition:enter-start="opacity-0 translate-y-4"
                         x-transition:enter-end="opacity-100 translate-y-0" style="display: none;">
 
+                        <form id="story-upload-form" action="{% url 'dashboard_bulk_upload' %}" method="post" enctype="multipart/form-data"
+                            class="max-w-4xl space-y-6">
+                            {% csrf_token %}
+                            <div class="dash-card p-6 md:p-10 space-y-6">
+                                <p class="text-white/50 text-sm">Choose a category, set a cover image, and select all
+                                    the photos that should open when visitors click the cover.</p>
+
+                                <div>
+                                    <label class="block text-xs uppercase tracking-[0.2em] text-white/50 font-medium mb-2">
+                                        Category
+                                    </label>
+                                    <select name="category" required
+                                        class="input-field w-full max-w-xl px-4 py-3 rounded-xl text-sm bg-[#0a0a0a] text-white"
+                                        style="color-scheme: dark;">
+                                        <option value="" disabled selected style="background-color:#111;color:#fff;">Select category...</option>
+                                        {% for cat in gallery_categories %}
+                                        <option value="{{ cat.id }}" style="background-color:#111;color:#fff;">{{ cat.name }}</option>
+                                        {% empty %}
+                                        <option value="" disabled style="background-color:#111;color:#fff;">No categories yet. Create one first.</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <input type="hidden" name="display_order" value="0">
+
+                                <div>
+                                    <label class="block text-xs uppercase tracking-[0.2em] text-white/50 font-medium mb-2">
+                                        Cover image
+                                    </label>
+                                    <input type="file" name="cover_image" accept="image/*" required
+                                        class="input-field w-full max-w-xl px-4 py-3 rounded-xl text-sm">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs uppercase tracking-[0.2em] text-white/50 font-medium mb-2">
+                                        All story images
+                                    </label>
+                                    <input type="file" name="images" accept="image/*" multiple required
+                                        class="input-field w-full max-w-xl px-4 py-3 rounded-xl text-sm">
+                                    <p class="text-xs text-white/40 mt-2">Select every image to display after the cover is clicked.</p>
+                                    <div id="story-upload-progress" class="hidden mt-5 max-w-xl" aria-live="polite">
+                                        <div class="mb-2 flex items-center justify-between gap-4 text-xs text-white/60">
+                                            <span id="story-upload-status">Preparing upload...</span>
+                                            <span id="story-upload-count">0 / 0 photos</span>
+                                        </div>
+                                        <div class="h-2 w-full overflow-hidden rounded-full bg-white/10"
+                                            role="progressbar" aria-label="Story image upload progress"
+                                            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                                            <div id="story-upload-progress-bar"
+                                                class="h-full w-0 rounded-full bg-gold transition-[width] duration-200"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="pt-4 border-t border-white/5 flex flex-wrap justify-between items-center gap-4">
+                                    <a href="{% url 'dashboard_gallery_projects' %}"
+                                        class="text-xs uppercase tracking-widest text-white/50 hover:text-gold transition-colors">
+                                        Manage existing stories
+                                    </a>
+                                    <button id="story-upload-submit" type="submit"
+                                        class="px-8 py-3 rounded-full bg-gold hover:bg-yellow-400 text-black shadow-[0_4px_15px_rgba(212,175,55,0.4)] text-sm uppercase tracking-widest font-bold transition-all">
+                                        Create Story
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <script>
+                            (() => {
+                                const form = document.getElementById('story-upload-form');
+                                if (!form) return;
+
+                                const progress = document.getElementById('story-upload-progress');
+                                const progressBar = document.getElementById('story-upload-progress-bar');
+                                const progressStatus = document.getElementById('story-upload-status');
+                                const progressCount = document.getElementById('story-upload-count');
+                                const progressTrack = progress.querySelector('[role="progressbar"]');
+                                const submitButton = document.getElementById('story-upload-submit');
+
+                                form.addEventListener('submit', (event) => {
+                                    event.preventDefault();
+
+                                    const photos = Array.from(form.querySelector('[name="images"]').files);
+                                    const cover = form.querySelector('[name="cover_image"]').files[0];
+                                    const totalPhotoBytes = photos.reduce((total, photo) => total + photo.size, 0);
+                                    const totalPayloadBytes = totalPhotoBytes + cover.size;
+                                    const request = new XMLHttpRequest();
+
+                                    progress.classList.remove('hidden');
+                                    progressBar.classList.remove('bg-red-500');
+                                    progressBar.classList.add('bg-gold');
+                                    progressBar.style.width = '0%';
+                                    progressTrack.setAttribute('aria-valuenow', '0');
+                                    progressStatus.textContent = 'Starting upload...';
+                                    progressCount.textContent = `0 / ${photos.length} photos sent`;
+                                    submitButton.disabled = true;
+                                    submitButton.textContent = 'Uploading...';
+
+                                    request.open('POST', form.action);
+                                    request.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                                    request.upload.addEventListener('progress', (uploadEvent) => {
+                                        if (!uploadEvent.lengthComputable || !uploadEvent.total) return;
+
+                                        const percent = Math.min(100, Math.round(
+                                            uploadEvent.loaded / uploadEvent.total * 100
+                                        ));
+                                        const sentBytes = Math.max(
+                                            0,
+                                            uploadEvent.loaded / uploadEvent.total * totalPayloadBytes - cover.size
+                                        );
+                                        let sentPhotos = 0;
+                                        let cumulativePhotoBytes = 0;
+                                        for (const photo of photos) {
+                                            cumulativePhotoBytes += photo.size;
+                                            if (sentBytes >= cumulativePhotoBytes) sentPhotos += 1;
+                                        }
+
+                                        progressBar.style.width = `${percent}%`;
+                                        progressTrack.setAttribute('aria-valuenow', String(percent));
+                                        progressCount.textContent = `${sentPhotos} / ${photos.length} photos sent`;
+                                        progressStatus.textContent = percent === 100
+                                            ? 'Saving story and photos...'
+                                            : `Uploading photo ${Math.min(sentPhotos + 1, photos.length)} of ${photos.length}...`;
+                                    });
+
+                                    request.addEventListener('load', () => {
+                                        let result;
+                                        try {
+                                            result = JSON.parse(request.responseText);
+                                        } catch {
+                                            result = { success: false, message: 'The server returned an invalid response.' };
+                                        }
+
+                                        if (request.status >= 200 && request.status < 300 && result.success) {
+                                            progressBar.style.width = '100%';
+                                            progressTrack.setAttribute('aria-valuenow', '100');
+                                            progressCount.textContent = `${photos.length} / ${photos.length} photos uploaded`;
+                                            progressStatus.textContent = result.message;
+                                            form.reset();
+                                        } else {
+                                            progressStatus.textContent = result.message || 'Upload failed. Please try again.';
+                                            progressBar.classList.remove('bg-gold');
+                                            progressBar.classList.add('bg-red-500');
+                                        }
+                                        submitButton.disabled = false;
+                                        submitButton.textContent = 'Create Story';
+                                    });
+
+                                    request.addEventListener('error', () => {
+                                        progressStatus.textContent = 'Network error while uploading. Please try again.';
+                                        progressBar.classList.remove('bg-gold');
+                                        progressBar.classList.add('bg-red-500');
+                                        submitButton.disabled = false;
+                                        submitButton.textContent = 'Create Story';
+                                    });
+
+                                    request.send(new FormData(form));
+                                });
+                            })();
+                        </script>
+
+                        {% comment %}
                         <form action="{% url 'dashboard_bulk_upload' %}" method="post" enctype="multipart/form-data"
                             x-data="{
                                 isUploading: false,
@@ -715,6 +868,7 @@
                                 </div>
                             </div>
                         </form>
+                        {% endcomment %}
                     </div>
 
                     <!-- ================= MANAGE VIDEOS TAB ================= -->

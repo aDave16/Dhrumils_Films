@@ -32,6 +32,7 @@ urlpatterns = [
     path('dashboard/inquiries/', views.dashboard_inquiries, name='dashboard_inquiries'),
 
     path('dashboard/gallery/', views.admin_gallery, name='admin_gallery'),
+    path('dashboard/gallery/projects/', views_dashboard.gallery_projects, name='dashboard_gallery_projects'),
     path('dashboard/gallery/images/', views_dashboard.gallery_images, name='dashboard_gallery_images'),
     path('dashboard/gallery/categories/', views_dashboard.gallery_categories, name='dashboard_gallery_categories'),
     path('dashboard/gallery/categories/create/', views_dashboard.create_gallery_category, name='create_gallery_category'),

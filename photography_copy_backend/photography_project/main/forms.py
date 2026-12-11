@@ -165,19 +165,66 @@ class ReelVideoForm(forms.ModelForm):
 # =============================================================================
 # GALLERY PROJECT FORM
 # =============================================================================
+class MultipleFileInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.FileField):
+    widget = MultipleFileInput
+
+    def clean(self, data, initial=None):
+        if not data:
+            return super().clean(data, initial)
+        if not isinstance(data, (list, tuple)):
+            data = [data]
+        return [forms.FileField.clean(self, item, initial) for item in data]
+
+
+class DarkSelect(forms.Select):
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        option['attrs']['style'] = 'background-color: #111; color: #fff;'
+        return option
+
+
 class GalleryProjectForm(forms.ModelForm):
+    images = MultipleFileField(
+        label='Additional images',
+        help_text='Select one or more images to include in this story.',
+        widget=MultipleFileInput(attrs={
+            'class': 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white',
+            'accept': 'image/*',
+        })
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].queryset = GalleryCategory.objects.filter(
+            is_active=True
+        ).order_by('display_order')
+        self.fields['slug'].required = False
+
     class Meta:
         model = GalleryProject
         fields = [
-            'title', 'category', 'client_name', 'slug', 'caption',
+            'category', 'client_name', 'slug', 'caption',
             'cover_image', 'is_featured', 'display_order'
         ]
         widgets = {
-            'title': forms.TextInput(attrs={'class': 'input-field w-full px-4 py-3 rounded-xl text-sm'}),
-            'category': forms.Select(attrs={'class': 'input-field w-full px-4 py-3 rounded-xl text-sm'}),
+            'category': DarkSelect(attrs={
+                'class': 'input-field w-full px-4 py-3 rounded-xl text-sm',
+                'style': 'color-scheme: dark;',
+            }),
             'client_name': forms.TextInput(attrs={'class': 'input-field w-full px-4 py-3 rounded-xl text-sm'}),
             'slug': forms.TextInput(attrs={'class': 'input-field w-full px-4 py-3 rounded-xl text-sm', 'placeholder': 'Leave blank to auto-generate'}),
             'caption': forms.Textarea(attrs={'class': 'input-field w-full px-4 py-3 rounded-xl text-sm', 'rows': 3}),
+            'cover_image': forms.ClearableFileInput(attrs={
+                'class': 'w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white',
+                'accept': 'image/*',
+            }),
+            'is_featured': forms.CheckboxInput(attrs={
+                'class': 'rounded border-white/20 bg-black/30 text-[#D4AF37]',
+            }),
             'display_order': forms.NumberInput(attrs={'class': 'input-field w-full px-4 py-3 rounded-xl text-sm'}),
         }
 

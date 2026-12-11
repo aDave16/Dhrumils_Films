@@ -12,7 +12,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.auth import authenticate, login, logout
 from django.views.decorators.csrf import ensure_csrf_cookie
-from django.db.models import Q, Count
+from django.db.models import Prefetch, Q, Count
 from django.core.mail import send_mail, EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.urls import reverse_lazy
@@ -176,18 +176,21 @@ def portfolio(request):
         is_active=True
     ).order_by('display_order')
 
-    images = GalleryImage.objects.filter(
-        is_published=True
-    ).select_related('category')
+    projects = GalleryProject.objects.select_related('category').prefetch_related(
+        Prefetch(
+            'images',
+            queryset=GalleryImage.objects.filter(is_published=True).order_by('display_order', 'created_at'),
+        )
+    )
 
     if category_slug:
-        images = images.filter(
+        projects = projects.filter(
             category__slug=category_slug
         )
 
     context = {
         'categories': categories,
-        'images': images,
+        'projects': projects,
         'selected_category': category_slug,
     }
 

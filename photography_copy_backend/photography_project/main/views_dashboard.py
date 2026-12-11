@@ -5,8 +5,10 @@ from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.core.paginator import Paginator
 from django.db.models import Count, Sum, Q
+from django.db import transaction
 from django.utils import timezone
 from datetime import datetime, timedelta
+from pathlib import Path
 from .models import Booking, ChatbotConfiguration, Inquiry, Service, Testimonial, GalleryImage, Availability, BookingSlot
 import json
 from .models import GalleryCategory, GalleryProject, ReelVideo
@@ -272,32 +274,24 @@ def dashboard_update_booking_status(request):
 
 
 @login_required
+@require_POST
 def dashboard_bulk_upload(request):
-    """
-    Handle bulk image uploads from the dashboard.
-    """
-    if request.method == 'POST':
-        category_id = request.POST.get('category')
-        files = request.FILES.getlist('images')
-        
-        if not category_id or not files:
-            messages.error(request, 'Please select a category and at least one image.')
-            return redirect('admin_dashboard')
-            
-        category = get_object_or_404(GalleryCategory, id=category_id)
-        
-        for f in files:
-            GalleryImage.objects.create(
-                title=f.name.split('.')[0],
-                category=category,
-                image=f,
-                is_published=True
-            )
-            
-        messages.success(request, f'Successfully uploaded {len(files)} images to {category.name}!')
-        return redirect('admin_dashboard')
-    
-    return redirect('admin_dashboard')
+    form = GalleryProjectForm(request.POST, request.FILES)
+    if form.is_valid():
+        project = _save_gallery_project(form)
+        message = f'Story "{project.title}" and {project.images.count()} photos uploaded successfully.'
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'success': True, 'message': message})
+        messages.success(
+            request,
+            message,
+        )
+    else:
+        message = f'Unable to create story: {form.errors.as_text()}'
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'success': False, 'message': message}, status=400)
+        messages.error(request, message)
+    return redirect('admin_gallery')
 
 
 @login_required
@@ -586,10 +580,44 @@ def delete_gallery_category(request, category_id):
     return render(request, 'main/dashboard/delete_gallery_category.html', {'category': category})
 
 
+def _save_gallery_project(form):
+    with transaction.atomic():
+        project = form.save(commit=False)
+        if not project.title:
+            cover_title = Path(form.cleaned_data['cover_image'].name).stem
+            project.title = f'{project.category.name} - {cover_title}'[:200]
+        project.save()
+        for index, image in enumerate(form.cleaned_data['images'], start=1):
+            GalleryImage.objects.create(
+                title=f'{project.title} - {index}',
+                category=project.category,
+                project=project,
+                image=image,
+            )
+    return project
+
+
 @login_required
 def gallery_projects(request):
-    projects = GalleryProject.objects.all().order_by('display_order')
-    return render(request, 'main/dashboard/gallery_projects.html', {'projects': projects})
+    categories = GalleryCategory.objects.filter(is_active=True).order_by('display_order')
+    projects = GalleryProject.objects.select_related('category').prefetch_related(
+        'images'
+    ).order_by('display_order', '-created_at')
+
+    if request.method == 'POST':
+        form = GalleryProjectForm(request.POST, request.FILES)
+        if form.is_valid():
+            _save_gallery_project(form)
+            messages.success(request, 'Story and images uploaded successfully!')
+            return redirect('dashboard_gallery_projects')
+    else:
+        form = GalleryProjectForm()
+
+    return render(request, 'main/dashboard/gallery_projects.html', {
+        'projects': projects,
+        'categories': categories,
+        'form': form,
+    })
 
 
 @login_required

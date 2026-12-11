@@ -48,11 +48,11 @@ class GalleryProject(models.Model):
         related_name='projects'
     )
 
-    client_name = models.CharField(max_length=200)
+    client_name = models.CharField(max_length=255, blank=True)
 
     title = models.CharField(max_length=200)
 
-    slug = models.SlugField(unique=True)
+    slug = models.SlugField(unique=True, blank=True)
 
     caption = models.TextField(blank=True)
 
@@ -69,6 +69,17 @@ class GalleryProject(models.Model):
     class Meta:
         ordering = ['display_order', '-created_at']
 
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.title) or 'story'
+            slug = base_slug
+            counter = 1
+            while GalleryProject.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+            self.slug = slug
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.title
 # =============================================================================
@@ -83,6 +94,13 @@ class GalleryImage(models.Model):
     slug = models.SlugField(unique=True, max_length=200, blank=True)
     category = models.ForeignKey(
         GalleryCategory,
+        on_delete=models.CASCADE,
+        related_name='images',
+        null=True,
+        blank=True
+    )
+    project = models.ForeignKey(
+        GalleryProject,
         on_delete=models.CASCADE,
         related_name='images',
         null=True,
