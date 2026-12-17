@@ -320,16 +320,19 @@
                             <div class="text-center text-sm font-semibold text-gray-400">Sat</div>
                         </div>
                         <div class="grid grid-cols-7 gap-2">
-                            <template x-for="dayInfo in calendarDays" :key="dayInfo.day">
-                                <button @click="!dayInfo.isPast && dayInfo.isAvailable && selectDate(dayInfo.day)"
-                                    x-text="dayInfo.day" :disabled="dayInfo.isPast || !dayInfo.isAvailable" :class="{
+                            <template x-for="dayInfo in calendarDays" :key="dayInfo.key">
+                                <button @click="!dayInfo.isPlaceholder && !dayInfo.isPast && dayInfo.isAvailable && selectDate(dayInfo.day)"
+                                    x-text="dayInfo.isPlaceholder ? '' : dayInfo.day"
+                                    :disabled="dayInfo.isPlaceholder || dayInfo.isPast || !dayInfo.isAvailable"
+                                    :aria-hidden="dayInfo.isPlaceholder"
+                                    :style="dayInfo.isPlaceholder ? 'visibility: hidden' : ''" :class="{
                                         'bg-gray-800 hover:bg-gold/10': !dayInfo.isPast && dayInfo.isAvailable && selectedDate !== dayInfo.dateStr,
                                         'bg-gold/20 border-2 border-gold text-gold': selectedDate === dayInfo.dateStr,
                                         'bg-red-500/20 border border-red-500/50 text-red-400 cursor-not-allowed': !dayInfo.isAvailable && dayInfo.status === 'booked',
                                         'bg-gray-700/20 border border-gray-500 text-gray-200 cursor-not-allowed': !dayInfo.isAvailable && dayInfo.status === 'blocked',
                                         'bg-gray-900 opacity-30 cursor-not-allowed': dayInfo.isPast
                                     }" class="p-3 rounded transition-all duration-300 font-medium relative group"
-                                    :title="dayInfo.isAvailable ? 'Available' : (dayInfo.status === 'booked' ? 'Fully Booked' : `Not Available: ${dayInfo.reason || 'Blocked'}`)">
+                                    :title="dayInfo.isPlaceholder ? '' : (dayInfo.isAvailable ? 'Available' : (dayInfo.status === 'booked' ? 'Fully Booked' : `Not Available: ${dayInfo.reason || 'Blocked'}`))">
                                     <span x-show="!dayInfo.isAvailable && dayInfo.status === 'blocked'"
                                         class="absolute -top-1 -right-1 w-2 h-2 bg-yellow-400 rounded-full"></span>
                                     <span x-show="!dayInfo.isAvailable && dayInfo.status === 'booked'"
@@ -637,7 +640,11 @@
                         0
                     ).getDate();
 
-                    this.calendarDays = [];
+                    const firstWeekday = new Date(this.currentYear, this.currentMonth, 1).getDay();
+                    this.calendarDays = Array.from({ length: firstWeekday }, (_, index) => ({
+                        key: `padding-${index}`,
+                        isPlaceholder: true
+                    }));
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
 
@@ -659,6 +666,8 @@
                         }
 
                         this.calendarDays.push({
+                            key: dateStr,
+                            isPlaceholder: false,
                             day: i,
                             isPast: isPast,
                             dateStr: dateStr,
