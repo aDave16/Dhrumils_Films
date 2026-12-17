@@ -51,6 +51,10 @@
             background: rgba(0, 0, 0, 0.88);
             backdrop-filter: blur(8px);
         }
+
+        .portfolio-image {
+            font-size: 0;
+        }
     </style>
     <script>
         tailwind.config = {
@@ -179,7 +183,7 @@
                             {% if project.cover_image %}
                             <img src="{{ project.cover_image.url }}" alt="{{ project.title }}" loading="lazy"
                                 decoding="async"
-                                class="w-full aspect-[4/5] object-cover transition duration-500 group-hover:scale-[1.04]">
+                                class="portfolio-image w-full aspect-[4/5] object-cover transition duration-500 group-hover:scale-[1.04]">
                             {% endif %}
                         </button>
                     </article>
@@ -194,8 +198,8 @@
                         <div class="grid grid-cols-2 gap-3 p-4 md:grid-cols-3 xl:grid-cols-4">
                             {% for image in project.images.all %}
                             {% if image.image %}
-                            <img src="{{ image.image.url }}" alt="{{ image.title }}" loading="lazy"
-                                class="w-full h-40 md:h-48 rounded-lg bg-[#111] object-contain">
+                            <img src="{{ image.image.url }}" alt="{{ image.title }}" loading="lazy" decoding="async"
+                                class="portfolio-image aspect-[4/7] w-full rounded-lg bg-[#111] object-cover">
                             {% endif %}
                             {% empty %}
                             <p class="col-span-full py-12 text-center text-white/50">No story images available yet.</p>

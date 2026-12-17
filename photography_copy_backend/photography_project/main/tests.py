@@ -92,6 +92,33 @@ class StoryGalleryTests(TestCase):
         self.assertNotContains(response, 'class="story-gallery ')
         self.assertNotContains(response, '<h2 class="text-xl font-light tracking-wide">')
         self.assertContains(response, 'data-story-gallery-close')
-        self.assertContains(response, 'h-40 md:h-48')
+        self.assertContains(response, 'portfolio-image aspect-[4/7] w-full')
+        self.assertContains(response, 'object-cover')
+        self.assertEqual(response.content.count(b'class="portfolio-image'), 2)
         self.assertNotContains(response, unrelated_image.image.url)
         self.assertEqual(list(response.context['projects']), [project])
+
+    def test_story_gallery_renders_all_images_in_the_grid(self):
+        project = GalleryProject.objects.create(
+            title='Wedding Day',
+            category=self.category,
+            cover_image=self.make_image('cover.png'),
+        )
+        images = [
+            GalleryImage.objects.create(
+                title=f'Photo {index}',
+                category=self.category,
+                project=project,
+                image=self.make_image(f'photo-{index}.png'),
+            )
+            for index in range(5)
+        ]
+
+        response = self.client.get(reverse('portfolio'))
+
+        for image in images:
+            self.assertContains(response, image.image.url)
+        self.assertEqual(
+            response.content.count(b'class="portfolio-image'),
+            len(images) + 1,
+        )
